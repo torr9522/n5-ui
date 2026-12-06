@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"gorm.io/gorm"
+	"net"
 	"regexp"
 	"strings"
 	"time"
@@ -32,7 +33,7 @@ type socksInboundSettings struct {
 	Auth     string                   `json:"auth"`
 	Accounts []map[string]interface{} `json:"accounts"`
 	Udp      interface{}              `json:"udp"`
-	IP       string                   `json:"ip"`
+	IP       string                   `json:"ip,omitempty"`
 }
 
 var rateLimitRegexp = regexp.MustCompile(`(?i)^(\d+(?:\.\d+)?)(kbit|mbit|gbit|kbps|mbps|gbps|kbyte(?:/s)?|mbyte(?:/s)?|gbyte(?:/s)?)?$`)
@@ -81,30 +82,30 @@ func (s *InboundService) normalizeLimit(inbound *model.Inbound) {
 	}
 }
 
-func (s *InboundService) normalizeProtocolSettings(inbound *model.Inbound) {
+func (s *InboundService) normalizeProtocolSettings(inbound *model.Inbound) error {
 	settings := strings.TrimSpace(inbound.Settings)
 	if settings == "" {
-		return
+		return nil
 	}
 
 	switch inbound.Protocol {
 	case model.Trojan:
 		var trojan trojanInboundSettings
 		if err := json.Unmarshal([]byte(settings), &trojan); err != nil {
-			return
+			return nil
 		}
 		for _, client := range trojan.Clients {
 			delete(client, "flow")
 		}
 		data, err := json.Marshal(trojan)
 		if err != nil {
-			return
+			return nil
 		}
 		inbound.Settings = string(data)
 	case model.VLESS:
 		var vless vlessInboundSettings
 		if err := json.Unmarshal([]byte(settings), &vless); err != nil {
-			return
+			return nil
 		}
 		for _, client := range vless.Vlesses {
 			if flow, ok := client["flow"].(string); ok {
@@ -115,30 +116,38 @@ func (s *InboundService) normalizeProtocolSettings(inbound *model.Inbound) {
 		}
 		data, err := json.Marshal(vless)
 		if err != nil {
-			return
+			return nil
 		}
 		inbound.Settings = string(data)
 	case model.Socks, model.Mixed:
 		var socks socksInboundSettings
 		if err := json.Unmarshal([]byte(settings), &socks); err != nil {
-			return
+			return nil
 		}
 		socks.Auth = normalizeSocksAuth(socks.Auth, len(socks.Accounts) > 0)
-		socks.Udp = normalizeSocksUDPValue(socks.Udp)
-		if strings.TrimSpace(socks.IP) == "" {
-			socks.IP = "127.0.0.1"
+		udp := normalizeSocksUDPValue(socks.Udp)
+		socks.Udp = udp
+		socks.IP = strings.TrimSpace(socks.IP)
+		if !udp {
+			socks.IP = ""
+		} else if socks.IP != "" {
+			parsedIP := net.ParseIP(socks.IP)
+			if parsedIP == nil || parsedIP.To4() == nil {
+				return common.NewError("UDP Relay IP 必须是合法 IPv4 地址")
+			}
 		}
 		if socks.Auth != "password" {
 			socks.Accounts = nil
 		}
 		data, err := json.Marshal(socks)
 		if err != nil {
-			return
+			return nil
 		}
 		inbound.Settings = string(data)
 	default:
-		return
+		return nil
 	}
+	return nil
 }
 
 func normalizeSocksAuth(auth string, hasAccounts bool) string {
@@ -189,7 +198,9 @@ func (s *InboundService) CleanupLegacyTrojanSettings() error {
 
 	for _, inbound := range inbounds {
 		oldSettings := inbound.Settings
-		s.normalizeProtocolSettings(inbound)
+		if err := s.normalizeProtocolSettings(inbound); err != nil {
+			return err
+		}
 		if inbound.Settings == oldSettings {
 			continue
 		}
@@ -210,7 +221,9 @@ func (s *InboundService) CleanupLegacyVlessSettings() error {
 
 	for _, inbound := range inbounds {
 		oldSettings := inbound.Settings
-		s.normalizeProtocolSettings(inbound)
+		if err := s.normalizeProtocolSettings(inbound); err != nil {
+			return err
+		}
 		if inbound.Settings == oldSettings {
 			continue
 		}
@@ -231,7 +244,9 @@ func (s *InboundService) CleanupLegacySocksSettings() error {
 
 	for _, inbound := range inbounds {
 		oldSettings := inbound.Settings
-		s.normalizeProtocolSettings(inbound)
+		if err := s.normalizeProtocolSettings(inbound); err != nil {
+			return err
+		}
 		if inbound.Settings == oldSettings {
 			continue
 		}
@@ -278,7 +293,9 @@ func (s *InboundService) checkPortExist(port int, ignoreId int) (bool, error) {
 
 func (s *InboundService) AddInbound(inbound *model.Inbound) error {
 	s.normalizeLimit(inbound)
-	s.normalizeProtocolSettings(inbound)
+	if err := s.normalizeProtocolSettings(inbound); err != nil {
+		return err
+	}
 	exist, err := s.checkPortExist(inbound.Port, 0)
 	if err != nil {
 		return err
@@ -293,7 +310,9 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) error {
 func (s *InboundService) AddInbounds(inbounds []*model.Inbound) error {
 	for _, inbound := range inbounds {
 		s.normalizeLimit(inbound)
-		s.normalizeProtocolSettings(inbound)
+		if err := s.normalizeProtocolSettings(inbound); err != nil {
+			return err
+		}
 		exist, err := s.checkPortExist(inbound.Port, 0)
 		if err != nil {
 			return err
@@ -405,7 +424,9 @@ func (s *InboundService) GetInbound(id int) (*model.Inbound, error) {
 
 func (s *InboundService) UpdateInbound(inbound *model.Inbound) error {
 	s.normalizeLimit(inbound)
-	s.normalizeProtocolSettings(inbound)
+	if err := s.normalizeProtocolSettings(inbound); err != nil {
+		return err
+	}
 	exist, err := s.checkPortExist(inbound.Port, inbound.Id)
 	if err != nil {
 		return err

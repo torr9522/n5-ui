@@ -155,7 +155,7 @@ func cleanupLegacySocksSettings() error {
 		Auth     string                   `json:"auth"`
 		Accounts []map[string]interface{} `json:"accounts"`
 		Udp      interface{}              `json:"udp"`
-		IP       string                   `json:"ip"`
+		IP       string                   `json:"ip,omitempty"`
 	}
 
 	normalizeAuth := func(auth string, hasAccounts bool) string {
@@ -211,9 +211,11 @@ func cleanupLegacySocksSettings() error {
 			continue
 		}
 		socks.Auth = normalizeAuth(socks.Auth, len(socks.Accounts) > 0)
-		socks.Udp = normalizeUDP(socks.Udp)
-		if strings.TrimSpace(socks.IP) == "" {
-			socks.IP = "127.0.0.1"
+		udp := normalizeUDP(socks.Udp)
+		socks.Udp = udp
+		socks.IP = strings.TrimSpace(socks.IP)
+		if !udp {
+			socks.IP = ""
 		}
 		if socks.Auth != "password" {
 			socks.Accounts = nil
