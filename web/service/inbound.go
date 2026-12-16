@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"gorm.io/gorm"
 	"net"
-	"regexp"
 	"strings"
 	"time"
 	"x-ui/database"
@@ -36,50 +35,11 @@ type socksInboundSettings struct {
 	IP       string                   `json:"ip,omitempty"`
 }
 
-var rateLimitRegexp = regexp.MustCompile(`(?i)^(\d+(?:\.\d+)?)(kbit|mbit|gbit|kbps|mbps|gbps|kbyte(?:/s)?|mbyte(?:/s)?|gbyte(?:/s)?)?$`)
-
-func normalizeRate(rate string) string {
-	rate = strings.TrimSpace(strings.ToLower(rate))
-	rate = strings.ReplaceAll(rate, " ", "")
-	if rate == "" {
-		return ""
-	}
-
-	matches := rateLimitRegexp.FindStringSubmatch(rate)
-	if len(matches) == 0 {
-		return rate
-	}
-
-	unit := matches[2]
-	if unit == "" {
-		unit = "mbit"
-	}
-	switch unit {
-	case "kbyte", "mbyte", "gbyte":
-		unit += "/s"
-	}
-
-	return matches[1] + unit
-}
-
-func (s *InboundService) normalizeLimit(inbound *model.Inbound) {
-	if inbound.IPLimit < 0 {
-		inbound.IPLimit = 0
-	}
-	if inbound.IPTimeout <= 0 {
-		inbound.IPTimeout = 5
-	}
-	if inbound.IPTimeout > 1440 {
-		inbound.IPTimeout = 1440
-	}
-	inbound.PortRate = normalizeRate(inbound.PortRate)
-	inbound.IPRate = normalizeRate(inbound.IPRate)
-	if inbound.PortRate != "" && !rateLimitRegexp.MatchString(inbound.PortRate) {
-		inbound.PortRate = ""
-	}
-	if inbound.IPRate != "" && !rateLimitRegexp.MatchString(inbound.IPRate) {
-		inbound.IPRate = ""
-	}
+func (s *InboundService) clearDeprecatedFirewallLimits(inbound *model.Inbound) {
+	inbound.IPLimit = 0
+	inbound.IPTimeout = 0
+	inbound.PortRate = ""
+	inbound.IPRate = ""
 }
 
 func (s *InboundService) normalizeProtocolSettings(inbound *model.Inbound) error {
@@ -292,7 +252,7 @@ func (s *InboundService) checkPortExist(port int, ignoreId int) (bool, error) {
 }
 
 func (s *InboundService) AddInbound(inbound *model.Inbound) error {
-	s.normalizeLimit(inbound)
+	s.clearDeprecatedFirewallLimits(inbound)
 	if err := s.normalizeProtocolSettings(inbound); err != nil {
 		return err
 	}
@@ -309,7 +269,7 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) error {
 
 func (s *InboundService) AddInbounds(inbounds []*model.Inbound) error {
 	for _, inbound := range inbounds {
-		s.normalizeLimit(inbound)
+		s.clearDeprecatedFirewallLimits(inbound)
 		if err := s.normalizeProtocolSettings(inbound); err != nil {
 			return err
 		}
@@ -423,7 +383,7 @@ func (s *InboundService) GetInbound(id int) (*model.Inbound, error) {
 }
 
 func (s *InboundService) UpdateInbound(inbound *model.Inbound) error {
-	s.normalizeLimit(inbound)
+	s.clearDeprecatedFirewallLimits(inbound)
 	if err := s.normalizeProtocolSettings(inbound); err != nil {
 		return err
 	}

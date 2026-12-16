@@ -166,6 +166,7 @@ uninstall() {
     rm /etc/systemd/system/xui-portlimit-sync.service -f
     rm /etc/systemd/system/xui-portlimit-sync.timer -f
     rm /usr/local/bin/xui-portlimit-sync.sh -f
+    rm /var/lib/xui-portlimit -rf
     rm /etc/systemd/system/x-ui.service.d/10-iptables-shim.conf -f
     rmdir /etc/systemd/system/x-ui.service.d 2>/dev/null || true
     rm /etc/logrotate.d/x-ui-xray-access -f
