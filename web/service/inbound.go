@@ -253,7 +253,13 @@ func (s *InboundService) checkPortExist(port int, ignoreId int) (bool, error) {
 
 func (s *InboundService) AddInbound(inbound *model.Inbound) error {
 	s.clearDeprecatedFirewallLimits(inbound)
+	if err := s.ValidateStreamSettings(inbound); err != nil {
+		return err
+	}
 	if err := s.normalizeProtocolSettings(inbound); err != nil {
+		return err
+	}
+	if err := s.NormalizeStreamSettings(inbound); err != nil {
 		return err
 	}
 	exist, err := s.checkPortExist(inbound.Port, 0)
@@ -270,7 +276,13 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) error {
 func (s *InboundService) AddInbounds(inbounds []*model.Inbound) error {
 	for _, inbound := range inbounds {
 		s.clearDeprecatedFirewallLimits(inbound)
+		if err := s.ValidateStreamSettings(inbound); err != nil {
+			return err
+		}
 		if err := s.normalizeProtocolSettings(inbound); err != nil {
+			return err
+		}
+		if err := s.NormalizeStreamSettings(inbound); err != nil {
 			return err
 		}
 		exist, err := s.checkPortExist(inbound.Port, 0)
@@ -383,8 +395,20 @@ func (s *InboundService) GetInbound(id int) (*model.Inbound, error) {
 }
 
 func (s *InboundService) UpdateInbound(inbound *model.Inbound) error {
+	oldInbound, err := s.GetInbound(inbound.Id)
+	if err != nil {
+		return err
+	}
 	s.clearDeprecatedFirewallLimits(inbound)
+	if !s.isDisablingUnchangedLegacyStream(oldInbound, inbound) {
+		if err := s.ValidateStreamSettings(inbound); err != nil {
+			return err
+		}
+	}
 	if err := s.normalizeProtocolSettings(inbound); err != nil {
+		return err
+	}
+	if err := s.NormalizeStreamSettings(inbound); err != nil {
 		return err
 	}
 	exist, err := s.checkPortExist(inbound.Port, inbound.Id)
@@ -393,11 +417,6 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) error {
 	}
 	if exist {
 		return common.NewError("端口已存在:", inbound.Port)
-	}
-
-	oldInbound, err := s.GetInbound(inbound.Id)
-	if err != nil {
-		return err
 	}
 	oldInbound.Up = inbound.Up
 	oldInbound.Down = inbound.Down
