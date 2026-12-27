@@ -78,7 +78,7 @@ type CreateSimpleEgressRequest struct {
 	PublicKey   string `json:"publicKey" form:"publicKey"`
 	ShortID     string `json:"shortId" form:"shortId"`
 	SpiderX     string `json:"spiderX" form:"spiderX"`
-	Enabled     bool   `json:"enabled" form:"enabled"`
+	Enabled     *bool  `json:"enabled" form:"enabled"`
 }
 
 type SimpleEgressTestResult struct {
@@ -196,19 +196,32 @@ func (s *EgressService) saveSimpleEgress(id int, req *CreateSimpleEgressRequest)
 	}
 
 	if id > 0 {
+		existing, err := s.getEgressService().Get(id)
+		if err != nil {
+			return nil, err
+		}
+		enabled := existing.Enabled
+		if req.Enabled != nil {
+			enabled = *req.Enabled
+		}
 		return s.getEgressService().Update(&n5model.Egress{
 			Id:           id,
 			Name:         name,
+			Remark:       existing.Remark,
 			Protocol:     protocol,
-			Enabled:      req.Enabled,
+			Enabled:      enabled,
 			OutboundJSON: string(data),
 		})
 	}
 
+	enabled := true
+	if req.Enabled != nil {
+		enabled = *req.Enabled
+	}
 	return s.getEgressService().Create(&n5model.Egress{
 		Name:         name,
 		Protocol:     protocol,
-		Enabled:      req.Enabled,
+		Enabled:      enabled,
 		OutboundJSON: string(data),
 	})
 }
