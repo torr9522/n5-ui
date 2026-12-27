@@ -190,6 +190,7 @@
                     <a-table-column title="状态">
                         <template slot-scope="text, row">
                             <a-tag :color="statusColor(row.status)">[[ formatStatus(row.status) ]]</a-tag>
+                            <a-tag v-if="row.enabled === false" color="red" style="margin-left: 4px">已停用</a-tag>
                         </template>
                     </a-table-column>
                     <a-table-column title="出口IP">
@@ -206,7 +207,7 @@
                         <template slot-scope="text, row">
                             <a-button size="small" type="primary" @click="testEgress(row)">测试</a-button>
                             <a-button size="small" style="margin-left: 8px" @click="editEgress(row)">编辑</a-button>
-                            <a-button size="small" type="danger" style="margin-left: 8px" @click="deleteEgress(row)">删除</a-button>
+                            <a-button size="small" type="danger" style="margin-left: 8px" @click="confirmDeleteEgress(row)">删除</a-button>
                         </template>
                     </a-table-column>
                 </a-table>
@@ -517,6 +518,7 @@
             siderDrawer,
             egresses: [],
             form: defaultForm(),
+            deletingId: 0,
         },
         methods: {
             isProxyProtocol,
@@ -585,10 +587,32 @@
                     await this.loadEgresses();
                 }
             },
+            confirmDeleteEgress(row) {
+                if (!row || this.deletingId === row.id) {
+                    return;
+                }
+                this.$confirm({
+                    title: '确定删除该出口？',
+                    content: `将删除出口「${row.name || row.id}」。如该出口仍被出口规则或出口池引用，系统将拒绝删除。`,
+                    okText: '删除',
+                    okType: 'danger',
+                    cancelText: '取消',
+                    onOk: () => this.deleteEgress(row),
+                });
+            },
             async deleteEgress(row) {
-                const msg = await HttpUtil.post('/n5/api/simple/egress/delete', { id: row.id });
-                if (msg.success) {
-                    await this.loadEgresses();
+                if (this.deletingId === row.id) {
+                    return;
+                }
+                this.deletingId = row.id;
+                try {
+                    const msg = await HttpUtil.post('/n5/api/simple/egress/delete', { id: row.id });
+                    if (msg.success) {
+                        this.$message.success('出口已删除');
+                        await this.loadEgresses();
+                    }
+                } finally {
+                    this.deletingId = 0;
                 }
             },
             editEgress(row) {
