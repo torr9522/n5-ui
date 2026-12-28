@@ -2,6 +2,10 @@ name: Build AMD64 release package
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+      - 'release/**'
   pull_request:
     branches:
       - main
@@ -23,7 +27,7 @@ jobs:
           rm -rf /var/lib/apt/lists/*
           apt-get -o Acquire::Check-Valid-Until=false update
           DEBIAN_FRONTEND=noninteractive apt-get install -y \
-            ca-certificates curl file gcc git libc6-dev rsync tar unzip zip
+            ca-certificates curl file gcc git libc6-dev nodejs rsync tar unzip zip
 
       - uses: actions/checkout@v4
         with:
@@ -41,9 +45,16 @@ jobs:
           tar -C /opt -xzf /tmp/go.tar.gz
           mv /opt/go /opt/go1.26.0
 
-      - name: Test and build panel
+      - name: Shell, Go, Race, and Frontend model tests
         run: |
-          /opt/go1.26.0/bin/go test ./...
+          bash -n install.sh install_en.sh x-ui.sh
+          /opt/go1.26.0/bin/go vet ./...
+          CGO_ENABLED=1 /opt/go1.26.0/bin/go test -count=1 ./...
+          CGO_ENABLED=1 /opt/go1.26.0/bin/go test -race -count=1 ./database ./web/service ./web/service/n5 ./web/service/n5/simple
+          for f in scripts/test-*.js; do node "$f"; done
+
+      - name: Build panel
+        run: |
           scripts/build-panel.sh amd64 /tmp/x-ui-linux-amd64 /opt/go1.26.0/bin/go
 
       - name: Fetch immutable AMD64 Golden runtime

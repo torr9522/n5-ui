@@ -1,7 +1,7 @@
 # N5-UI
 简体中文|[ENGLISH](./README_EN.md)  
 
-## N5-UI v0.2.0 Stable
+## N5-UI v0.3.5 Stable
 
 本版本已在全新 Debian 11 Bullseye amd64/x86_64 环境完成安装、真实重启、桌面与移动端验证，以及 TCP/UDP、订阅、Access IP 和数据库一致性验证。
 
@@ -27,6 +27,15 @@ N5-UI 是基于 n3-ui 建立的独立二开项目，当前安装与发布源已�
 - [效果预览](#效果预览)  
 - [快捷方式](#快捷方式)  
 - [维护说明](./docs/MAINTENANCE_NOTES.md)
+- [开发接手入口 (AGENTS.md)](./AGENTS.md)
+- [项目交接文档](./docs/PROJECT_HANDOVER.md)
+- [源码架构与定位索引](./docs/ARCHITECTURE.md)
+- [分流与出口设计](./docs/ROUTING_AND_EGRESS.md)
+- [数据库与迁移指南](./docs/DATABASE_AND_MIGRATION.md)
+- [Xray 核心基线](./docs/XRAY_CORE_BASELINE.md)
+- [历史故障与修复记录](./docs/KNOWN_ISSUES_AND_FIXES.md)
+- [测试与发布指南](./docs/TESTING.md) / [发布流程](./docs/RELEASE.md)
+- [版本更新日志](./CHANGELOG.md)
 - [备份记录](./docs/BACKUP_LOG.md)
 - [Codex 接手文档](./docs/CODEX_HANDOFF.md)
 - [开发技能树](./docs/DEVELOPMENT_SKILL_TREE.md)

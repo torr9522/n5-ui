@@ -2,7 +2,7 @@
 
 [简体中文](./README.md)| ENGLISH  
 
-## N5-UI v0.2.0 Stable
+## N5-UI v0.3.5 Stable
 
 This release was validated on a fresh Debian 11 Bullseye amd64/x86_64 system, including installation, real reboot, desktop and mobile browser checks, TCP/UDP, subscriptions, Access IP, and database consistency.
 
@@ -22,6 +22,12 @@ If you need more language options ,please open a issue and let me know that
 - Install command, binary name, service name, API path, and database layout are unchanged in this phase
 
 ## Developer / Maintainer Documentation
+
+- [AGENTS.md](./AGENTS.md) | [CHANGELOG.md](./CHANGELOG.md)
+- [Project Handover](./docs/PROJECT_HANDOVER.md) | [Architecture](./docs/ARCHITECTURE.md)
+- [Routing & Egress](./docs/ROUTING_AND_EGRESS.md) | [Database & Migration](./docs/DATABASE_AND_MIGRATION.md)
+- [Xray Core Baseline](./docs/XRAY_CORE_BASELINE.md) | [Known Issues & Fixes](./docs/KNOWN_ISSUES_AND_FIXES.md)
+- [Testing](./docs/TESTING.md) | [Release](./docs/RELEASE.md)
 
 - [Codex handoff](./docs/CODEX_HANDOFF.md)
 - [Development skill tree](./docs/DEVELOPMENT_SKILL_TREE.md)
