@@ -1,7 +1,7 @@
 # N5-UI
 简体中文|[ENGLISH](./README_EN.md)  
 
-## N5-UI v0.3.5 Stable
+## N5-UI v0.3.6 Stable
 
 本版本已在全新 Debian 11 Bullseye amd64/x86_64 环境完成安装、真实重启、桌面与移动端验证，以及 TCP/UDP、订阅、Access IP 和数据库一致性验证。
 

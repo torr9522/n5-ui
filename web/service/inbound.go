@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"gorm.io/gorm"
-	"net"
 	"strings"
 	"time"
 	"x-ui/database"
@@ -80,30 +79,11 @@ func (s *InboundService) normalizeProtocolSettings(inbound *model.Inbound) error
 		}
 		inbound.Settings = string(data)
 	case model.Socks, model.Mixed:
-		var socks socksInboundSettings
-		if err := json.Unmarshal([]byte(settings), &socks); err != nil {
-			return nil
-		}
-		socks.Auth = normalizeSocksAuth(socks.Auth, len(socks.Accounts) > 0)
-		udp := normalizeSocksUDPValue(socks.Udp)
-		socks.Udp = udp
-		socks.IP = strings.TrimSpace(socks.IP)
-		if !udp {
-			socks.IP = ""
-		} else if socks.IP != "" {
-			parsedIP := net.ParseIP(socks.IP)
-			if parsedIP == nil || parsedIP.To4() == nil {
-				return common.NewError("UDP Relay IP 必须是合法 IPv4 地址")
-			}
-		}
-		if socks.Auth != "password" {
-			socks.Accounts = nil
-		}
-		data, err := json.Marshal(socks)
+		normalized, err := validateAndNormalizeSocksSettings(settings, true)
 		if err != nil {
-			return nil
+			return err
 		}
-		inbound.Settings = string(data)
+		inbound.Settings = normalized
 	default:
 		return nil
 	}
@@ -204,9 +184,8 @@ func (s *InboundService) CleanupLegacySocksSettings() error {
 
 	for _, inbound := range inbounds {
 		oldSettings := inbound.Settings
-		if err := s.normalizeProtocolSettings(inbound); err != nil {
-			return err
-		}
+		normalized, _ := validateAndNormalizeSocksSettings(inbound.Settings, false)
+		inbound.Settings = normalized
 		if inbound.Settings == oldSettings {
 			continue
 		}

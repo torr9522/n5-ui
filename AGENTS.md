@@ -2,7 +2,7 @@
 
 ## 1. Project Identity & Current Baseline
 - **Project**: `N5-UI` (`https://github.com/torr9522/n5-ui`)
-- **Current Formal Release**: `v0.3.5` (Go module: `x-ui`, Go `1.26.0`, Node `18+` for UI model tests)
+- **Current Formal Release**: `v0.3.6` (Go module: `x-ui`, Go `1.26.0`, Node `18+` for UI model tests)
 - **Canonical Permanent Install Command**:
   ```bash
   bash <(curl -Ls https://raw.githubusercontent.com/torr9522/n5-ui/main/install.sh)
