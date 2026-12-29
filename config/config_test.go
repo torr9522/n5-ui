@@ -3,7 +3,7 @@ package config
 import "testing"
 
 func TestEmbeddedRuntimeVersion(t *testing.T) {
-	if got, want := GetVersion(), "v0.3.6"; got != want {
+	if got, want := GetVersion(), "v0.3.7"; got != want {
 		t.Fatalf("GetVersion() = %q, want %q", got, want)
 	}
 	if got, want := GetXrayRuntimeVersion(), "26.5.3"; got != want {
